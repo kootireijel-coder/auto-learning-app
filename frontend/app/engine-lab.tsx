@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,31 +10,131 @@ import {
   TouchableOpacity,
   Modal,
   Animated,
+  Easing,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useGameStore } from '../src/store/gameStore';
 import { ENGINE_PARTS, EnginePart } from '../src/data/engineParts';
-import { PartCard } from '../src/components/PartCard';
 import { ProgressBar } from '../src/components/ProgressBar';
+
+const getCategoryColor = (category: string): string => {
+  switch (category) {
+    case 'core': return '#4ECDC4';
+    case 'fuel': return '#FF6B6B';
+    case 'ignition': return '#FFE66D';
+    case 'cooling': return '#4DABF7';
+    default: return '#8E8E93';
+  }
+};
+
+const getPartIcon = (icon: string): keyof typeof Ionicons.glyphMap => {
+  const iconMap: Record<string, keyof typeof Ionicons.glyphMap> = {
+    'cube': 'cube',
+    'sync': 'sync',
+    'arrow-up': 'arrow-up',
+    'layers': 'layers',
+    'git-branch': 'git-branch',
+    'water': 'water',
+    'flash': 'flash',
+    'repeat': 'repeat',
+  };
+  return iconMap[icon] || 'cog';
+};
 
 export default function EngineLabScreen() {
   const { placedParts, currentEngineProgress, placePart } = useGameStore();
   const [selectedPart, setSelectedPart] = useState<EnginePart | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [showSuccessAnimation, setShowSuccessAnimation] = useState(false);
+  const [installedPartName, setInstalledPartName] = useState('');
+  
+  // Animation values
+  const successScale = useRef(new Animated.Value(0)).current;
+  const successOpacity = useRef(new Animated.Value(0)).current;
+  const checkmarkRotation = useRef(new Animated.Value(0)).current;
+  const xpBounce = useRef(new Animated.Value(0)).current;
+  const enginePulse = useRef(new Animated.Value(1)).current;
+
+  // Pulse animation for engine when parts are placed
+  useEffect(() => {
+    if (placedParts.length > 0 && placedParts.length < ENGINE_PARTS.length) {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(enginePulse, {
+            toValue: 1.05,
+            duration: 1000,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(enginePulse, {
+            toValue: 1,
+            duration: 1000,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+    }
+  }, [placedParts.length]);
 
   const handlePartPress = (part: EnginePart) => {
     setSelectedPart(part);
     setShowModal(true);
   };
 
+  const playSuccessAnimation = () => {
+    successScale.setValue(0);
+    successOpacity.setValue(1);
+    checkmarkRotation.setValue(0);
+    xpBounce.setValue(0);
+
+    Animated.parallel([
+      // Scale up the success container
+      Animated.spring(successScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 50,
+        useNativeDriver: true,
+      }),
+      // Rotate checkmark
+      Animated.timing(checkmarkRotation, {
+        toValue: 1,
+        duration: 400,
+        easing: Easing.out(Easing.back(1.5)),
+        useNativeDriver: true,
+      }),
+      // Bounce XP text
+      Animated.sequence([
+        Animated.delay(300),
+        Animated.spring(xpBounce, {
+          toValue: 1,
+          friction: 3,
+          tension: 40,
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+
+    // Fade out after delay
+    setTimeout(() => {
+      Animated.timing(successOpacity, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start(() => {
+        setShowSuccessAnimation(false);
+      });
+    }, 1800);
+  };
+
   const handleInstallPart = () => {
     if (selectedPart) {
+      setInstalledPartName(selectedPart.name);
       placePart(selectedPart.id);
       setShowModal(false);
       setShowSuccessAnimation(true);
-      setTimeout(() => setShowSuccessAnimation(false), 1500);
+      playSuccessAnimation();
     }
   };
 
@@ -42,19 +142,38 @@ export default function EngineLabScreen() {
   const nextPartIndex = placedParts.length;
   const isEngineComplete = placedParts.length === ENGINE_PARTS.length;
 
+  const checkmarkSpin = checkmarkRotation.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
       
-      {/* Success Animation Overlay */}
+      {/* Animated Success Overlay */}
       {showSuccessAnimation && (
-        <View style={styles.successOverlay}>
-          <View style={styles.successContent}>
-            <Ionicons name="checkmark-circle" size={60} color="#44CF6C" />
+        <Animated.View style={[styles.successOverlay, { opacity: successOpacity }]}>
+          <Animated.View style={[
+            styles.successContent,
+            { transform: [{ scale: successScale }] }
+          ]}>
+            <Animated.View style={{ transform: [{ rotate: checkmarkSpin }] }}>
+              <View style={styles.successIconCircle}>
+                <Ionicons name="checkmark" size={50} color="#FFFFFF" />
+              </View>
+            </Animated.View>
             <Text style={styles.successText}>Part Installed!</Text>
-            <Text style={styles.successXP}>+25 XP</Text>
-          </View>
-        </View>
+            <Text style={styles.successPartName}>{installedPartName}</Text>
+            <Animated.View style={[
+              styles.xpContainer,
+              { transform: [{ scale: xpBounce }] }
+            ]}>
+              <Ionicons name="star" size={20} color="#FFD700" />
+              <Text style={styles.successXP}>+25 XP</Text>
+            </Animated.View>
+          </Animated.View>
+        </Animated.View>
       )}
 
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -64,68 +183,151 @@ export default function EngineLabScreen() {
           <Text style={styles.subtitle}>Build your engine step by step</Text>
         </View>
 
-        {/* Engine Progress Card */}
-        <LinearGradient
-          colors={['#1C1C1E', '#2C2C2E']}
-          style={styles.progressCard}
-        >
-          <View style={styles.progressHeader}>
-            <View style={styles.engineIconContainer}>
-              <Ionicons name="cog" size={32} color="#4ECDC4" />
+        {/* Engine Visual Progress */}
+        <Animated.View style={{ transform: [{ scale: enginePulse }] }}>
+          <LinearGradient
+            colors={['#1C1C1E', '#2C2C2E']}
+            style={styles.engineVisualCard}
+          >
+            {/* Engine Diagram */}
+            <View style={styles.engineDiagram}>
+              <View style={styles.engineOutline}>
+                {sortedParts.map((part, index) => {
+                  const isPlaced = placedParts.includes(part.id);
+                  const isNext = index === nextPartIndex;
+                  const color = getCategoryColor(part.category);
+                  
+                  return (
+                    <View
+                      key={part.id}
+                      style={[
+                        styles.enginePartSlot,
+                        isPlaced && { backgroundColor: color + '40', borderColor: color },
+                        isNext && styles.enginePartSlotNext,
+                      ]}
+                    >
+                      <Ionicons
+                        name={isPlaced ? 'checkmark' : getPartIcon(part.icon)}
+                        size={16}
+                        color={isPlaced ? color : isNext ? '#4ECDC4' : '#3A3A3C'}
+                      />
+                    </View>
+                  );
+                })}
+              </View>
+              <View style={styles.engineStatusContainer}>
+                <Text style={styles.engineStatusTitle}>4-Cylinder Engine</Text>
+                <Text style={styles.engineStatusSubtitle}>
+                  {placedParts.length} of {ENGINE_PARTS.length} parts
+                </Text>
+              </View>
             </View>
-            <View style={styles.progressInfo}>
-              <Text style={styles.progressTitle}>4-Cylinder Engine</Text>
-              <Text style={styles.progressSubtitle}>
-                {placedParts.length} of {ENGINE_PARTS.length} parts installed
-              </Text>
-            </View>
-          </View>
-          <ProgressBar
-            progress={currentEngineProgress}
-            height={12}
-            showLabel
-            label="Build Progress"
-            colors={['#4ECDC4', '#44CF6C']}
-          />
-          {isEngineComplete && (
-            <View style={styles.completeMessage}>
-              <Ionicons name="trophy" size={20} color="#FFD700" />
-              <Text style={styles.completeText}>Engine Complete! Great job!</Text>
-            </View>
-          )}
-        </LinearGradient>
 
-        {/* Instructions */}
-        <View style={styles.instructionCard}>
-          <Ionicons name="information-circle" size={20} color="#4DABF7" />
-          <Text style={styles.instructionText}>
-            Tap each part to learn about it, then install it in the correct order.
-            Parts must be installed sequentially.
+            {/* Progress Bar */}
+            <View style={styles.progressSection}>
+              <ProgressBar
+                progress={currentEngineProgress}
+                height={14}
+                showLabel
+                label="Build Progress"
+                colors={isEngineComplete ? ['#FFD700', '#FFA500'] : ['#4ECDC4', '#44CF6C']}
+              />
+            </View>
+
+            {isEngineComplete && (
+              <View style={styles.completeMessage}>
+                <Ionicons name="trophy" size={24} color="#FFD700" />
+                <Text style={styles.completeText}>Engine Complete!</Text>
+                <Text style={styles.completeSubtext}>You built a working engine!</Text>
+              </View>
+            )}
+          </LinearGradient>
+        </Animated.View>
+
+        {/* How It Works Card */}
+        <View style={styles.howItWorksCard}>
+          <View style={styles.howItWorksHeader}>
+            <Ionicons name="school" size={20} color="#4DABF7" />
+            <Text style={styles.howItWorksTitle}>How It Works</Text>
+          </View>
+          <Text style={styles.howItWorksText}>
+            Tap each part to learn what it does, then install it. Parts connect in a specific order - just like building a real engine!
           </Text>
         </View>
 
         {/* Parts List */}
         <Text style={styles.sectionTitle}>Engine Parts</Text>
+        
         {sortedParts.map((part, index) => {
           const isPlaced = placedParts.includes(part.id);
           const isNext = index === nextPartIndex;
-          const isDisabled = index > nextPartIndex;
+          const isLocked = index > nextPartIndex;
+          const color = getCategoryColor(part.category);
 
           return (
-            <View key={part.id}>
+            <TouchableOpacity
+              key={part.id}
+              style={[
+                styles.partCard,
+                isPlaced && styles.partCardPlaced,
+                isNext && styles.partCardNext,
+                isLocked && styles.partCardLocked,
+              ]}
+              onPress={() => handlePartPress(part)}
+              activeOpacity={isLocked ? 1 : 0.7}
+            >
               {isNext && !isEngineComplete && (
-                <View style={styles.nextIndicator}>
-                  <Ionicons name="arrow-forward" size={16} color="#4ECDC4" />
-                  <Text style={styles.nextText}>Install Next</Text>
+                <View style={styles.nextBadge}>
+                  <Ionicons name="arrow-forward" size={12} color="#FFFFFF" />
+                  <Text style={styles.nextBadgeText}>INSTALL NEXT</Text>
                 </View>
               )}
-              <PartCard
-                part={part}
-                isPlaced={isPlaced}
-                onPress={() => handlePartPress(part)}
-                disabled={isDisabled}
-              />
-            </View>
+              
+              <View style={styles.partCardContent}>
+                <View style={[
+                  styles.partIcon,
+                  { backgroundColor: isPlaced ? color + '30' : '#2C2C2E' }
+                ]}>
+                  <Ionicons
+                    name={isPlaced ? 'checkmark-circle' : getPartIcon(part.icon)}
+                    size={28}
+                    color={isPlaced ? color : isLocked ? '#3A3A3C' : color}
+                  />
+                </View>
+                
+                <View style={styles.partInfo}>
+                  <Text style={[
+                    styles.partName,
+                    isPlaced && { color: color },
+                    isLocked && styles.partNameLocked,
+                  ]}>
+                    {part.name}
+                  </Text>
+                  <Text style={[
+                    styles.partCategory,
+                    isLocked && styles.partCategoryLocked,
+                  ]}>
+                    {part.category.toUpperCase()}
+                  </Text>
+                </View>
+
+                {!isPlaced && !isLocked && (
+                  <View style={styles.xpBadge}>
+                    <Text style={styles.xpBadgeText}>+25 XP</Text>
+                  </View>
+                )}
+                
+                {isLocked && (
+                  <Ionicons name="lock-closed" size={18} color="#3A3A3C" />
+                )}
+              </View>
+              
+              {!isLocked && (
+                <Text style={styles.partHint} numberOfLines={1}>
+                  {isPlaced ? 'Tap to review' : part.connectionHint}
+                </Text>
+              )}
+            </TouchableOpacity>
           );
         })}
 
@@ -149,17 +351,36 @@ export default function EngineLabScreen() {
             </TouchableOpacity>
 
             {selectedPart && (
-              <>
+              <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={styles.modalHeader}>
-                  <View style={styles.modalIconContainer}>
-                    <Ionicons name="cog" size={40} color="#4ECDC4" />
+                  <View style={[
+                    styles.modalIconContainer,
+                    { backgroundColor: getCategoryColor(selectedPart.category) + '20' }
+                  ]}>
+                    <Ionicons
+                      name={getPartIcon(selectedPart.icon)}
+                      size={44}
+                      color={getCategoryColor(selectedPart.category)}
+                    />
                   </View>
                   <Text style={styles.modalTitle}>{selectedPart.name}</Text>
-                  <View style={styles.modalCategory}>
-                    <Text style={styles.modalCategoryText}>
+                  <View style={[
+                    styles.modalCategory,
+                    { backgroundColor: getCategoryColor(selectedPart.category) + '20' }
+                  ]}>
+                    <Text style={[
+                      styles.modalCategoryText,
+                      { color: getCategoryColor(selectedPart.category) }
+                    ]}>
                       {selectedPart.category.toUpperCase()}
                     </Text>
                   </View>
+                </View>
+
+                {/* Connection Hint */}
+                <View style={styles.connectionCard}>
+                  <Ionicons name="git-network" size={18} color="#4ECDC4" />
+                  <Text style={styles.connectionText}>{selectedPart.connectionHint}</Text>
                 </View>
 
                 <View style={styles.modalSection}>
@@ -169,9 +390,9 @@ export default function EngineLabScreen() {
                   </Text>
                 </View>
 
-                <View style={styles.modalSection}>
+                <View style={styles.funFactCard}>
                   <View style={styles.funFactHeader}>
-                    <Ionicons name="bulb" size={18} color="#FFE66D" />
+                    <Ionicons name="bulb" size={20} color="#FFE66D" />
                     <Text style={styles.funFactTitle}>Fun Fact</Text>
                   </View>
                   <Text style={styles.funFactText}>{selectedPart.funFact}</Text>
@@ -181,60 +402,49 @@ export default function EngineLabScreen() {
                   <TouchableOpacity
                     style={[
                       styles.installButton,
-                      sortedParts.findIndex((p) => p.id === selectedPart.id) !==
-                        nextPartIndex && styles.installButtonDisabled,
+                      sortedParts.findIndex((p) => p.id === selectedPart.id) !== nextPartIndex && styles.installButtonDisabled,
                     ]}
                     onPress={handleInstallPart}
-                    disabled={
-                      sortedParts.findIndex((p) => p.id === selectedPart.id) !==
-                      nextPartIndex
-                    }
+                    disabled={sortedParts.findIndex((p) => p.id === selectedPart.id) !== nextPartIndex}
+                    activeOpacity={0.8}
                   >
                     <LinearGradient
                       colors={
-                        sortedParts.findIndex((p) => p.id === selectedPart.id) ===
-                        nextPartIndex
+                        sortedParts.findIndex((p) => p.id === selectedPart.id) === nextPartIndex
                           ? ['#4ECDC4', '#44CF6C']
-                          : ['#3A3A3C', '#3A3A3C']
+                          : ['#2C2C2E', '#2C2C2E']
                       }
                       style={styles.installButtonGradient}
                     >
                       <Ionicons
-                        name="build"
-                        size={20}
-                        color={
-                          sortedParts.findIndex(
-                            (p) => p.id === selectedPart.id
-                          ) === nextPartIndex
-                            ? '#FFFFFF'
-                            : '#8E8E93'
-                        }
+                        name={sortedParts.findIndex((p) => p.id === selectedPart.id) === nextPartIndex ? 'build' : 'lock-closed'}
+                        size={22}
+                        color={sortedParts.findIndex((p) => p.id === selectedPart.id) === nextPartIndex ? '#FFFFFF' : '#5A5A5C'}
                       />
-                      <Text
-                        style={[
-                          styles.installButtonText,
-                          sortedParts.findIndex(
-                            (p) => p.id === selectedPart.id
-                          ) !== nextPartIndex && styles.installButtonTextDisabled,
-                        ]}
-                      >
-                        {sortedParts.findIndex(
-                          (p) => p.id === selectedPart.id
-                        ) === nextPartIndex
-                          ? 'Install Part (+25 XP)'
+                      <Text style={[
+                        styles.installButtonText,
+                        sortedParts.findIndex((p) => p.id === selectedPart.id) !== nextPartIndex && styles.installButtonTextDisabled,
+                      ]}>
+                        {sortedParts.findIndex((p) => p.id === selectedPart.id) === nextPartIndex
+                          ? 'Install Part'
                           : 'Install Previous Parts First'}
                       </Text>
+                      {sortedParts.findIndex((p) => p.id === selectedPart.id) === nextPartIndex && (
+                        <View style={styles.installXpBadge}>
+                          <Text style={styles.installXpText}>+25 XP</Text>
+                        </View>
+                      )}
                     </LinearGradient>
                   </TouchableOpacity>
                 )}
 
                 {placedParts.includes(selectedPart.id) && (
                   <View style={styles.installedBadge}>
-                    <Ionicons name="checkmark-circle" size={24} color="#44CF6C" />
-                    <Text style={styles.installedText}>Already Installed</Text>
+                    <Ionicons name="checkmark-circle" size={26} color="#44CF6C" />
+                    <Text style={styles.installedText}>Installed</Text>
                   </View>
                 )}
-              </>
+              </ScrollView>
             )}
           </View>
         </View>
@@ -255,7 +465,7 @@ const styles = StyleSheet.create({
   },
   header: {
     marginTop: 20,
-    marginBottom: 24,
+    marginBottom: 20,
   },
   title: {
     fontSize: 28,
@@ -267,64 +477,91 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#8E8E93',
   },
-  progressCard: {
+  engineVisualCard: {
     borderRadius: 20,
     padding: 20,
     marginBottom: 16,
   },
-  progressHeader: {
+  engineDiagram: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 20,
   },
-  engineIconContainer: {
-    width: 60,
-    height: 60,
-    borderRadius: 16,
-    backgroundColor: '#4ECDC420',
+  engineOutline: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    width: 100,
+    gap: 6,
+  },
+  enginePartSlot: {
+    width: 28,
+    height: 28,
+    borderRadius: 6,
+    backgroundColor: '#1C1C1E',
+    borderWidth: 1,
+    borderColor: '#2C2C2E',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  progressInfo: {
-    marginLeft: 16,
+  enginePartSlotNext: {
+    borderColor: '#4ECDC4',
+    borderWidth: 2,
+    borderStyle: 'dashed',
   },
-  progressTitle: {
-    fontSize: 18,
+  engineStatusContainer: {
+    flex: 1,
+    marginLeft: 20,
+  },
+  engineStatusTitle: {
+    fontSize: 20,
     fontWeight: '700',
     color: '#FFFFFF',
     marginBottom: 4,
   },
-  progressSubtitle: {
+  engineStatusSubtitle: {
     fontSize: 14,
     color: '#8E8E93',
   },
+  progressSection: {
+    marginTop: 4,
+  },
   completeMessage: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 16,
-    padding: 12,
-    backgroundColor: '#FFD70010',
-    borderRadius: 12,
-    gap: 8,
+    marginTop: 20,
+    padding: 16,
+    backgroundColor: '#FFD70015',
+    borderRadius: 14,
   },
   completeText: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 20,
+    fontWeight: '700',
     color: '#FFD700',
+    marginTop: 8,
   },
-  instructionCard: {
-    flexDirection: 'row',
+  completeSubtext: {
+    fontSize: 14,
+    color: '#B0B0B0',
+    marginTop: 4,
+  },
+  howItWorksCard: {
     backgroundColor: '#1C1C1E',
-    borderRadius: 12,
-    padding: 14,
+    borderRadius: 14,
+    padding: 16,
     marginBottom: 24,
-    gap: 10,
-    alignItems: 'flex-start',
   },
-  instructionText: {
-    flex: 1,
-    fontSize: 13,
+  howItWorksHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  howItWorksTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#4DABF7',
+  },
+  howItWorksText: {
+    fontSize: 14,
     color: '#8E8E93',
     lineHeight: 20,
   },
@@ -332,26 +569,100 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: 16,
+    marginBottom: 14,
   },
-  nextIndicator: {
+  partCard: {
+    backgroundColor: '#1C1C1E',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#2C2C2E',
+  },
+  partCardPlaced: {
+    backgroundColor: '#132B1E',
+    borderColor: '#44CF6C30',
+  },
+  partCardNext: {
+    borderColor: '#4ECDC4',
+    borderWidth: 2,
+  },
+  partCardLocked: {
+    opacity: 0.5,
+  },
+  nextBadge: {
+    position: 'absolute',
+    top: -10,
+    right: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginBottom: 8,
-    marginLeft: 4,
+    backgroundColor: '#4ECDC4',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
   },
-  nextText: {
-    fontSize: 13,
+  nextBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  partCardContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  partIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  partInfo: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  partName: {
+    fontSize: 17,
     fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 3,
+  },
+  partNameLocked: {
+    color: '#5A5A5C',
+  },
+  partCategory: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#8E8E93',
+    letterSpacing: 0.5,
+  },
+  partCategoryLocked: {
+    color: '#3A3A3C',
+  },
+  xpBadge: {
+    backgroundColor: '#4ECDC420',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  xpBadgeText: {
+    fontSize: 13,
+    fontWeight: '700',
     color: '#4ECDC4',
+  },
+  partHint: {
+    fontSize: 12,
+    color: '#5A5A5C',
+    marginTop: 10,
+    fontStyle: 'italic',
   },
   bottomSpacer: {
     height: 20,
   },
   successOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 100,
@@ -359,21 +670,43 @@ const styles = StyleSheet.create({
   successContent: {
     alignItems: 'center',
   },
+  successIconCircle: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#44CF6C',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   successText: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginTop: 16,
+    marginTop: 24,
+  },
+  successPartName: {
+    fontSize: 18,
+    color: '#8E8E93',
+    marginTop: 8,
+  },
+  xpContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFD70020',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginTop: 20,
+    gap: 8,
   },
   successXP: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#4ECDC4',
-    marginTop: 8,
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#FFD700',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    backgroundColor: 'rgba(0, 0, 0, 0.85)',
     justifyContent: 'flex-end',
   },
   modalContent: {
@@ -382,7 +715,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     padding: 24,
     paddingBottom: Platform.OS === 'ios' ? 40 : 24,
-    maxHeight: '80%',
+    maxHeight: '85%',
   },
   modalClose: {
     position: 'absolute',
@@ -393,34 +726,46 @@ const styles = StyleSheet.create({
   },
   modalHeader: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
   },
   modalIconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 20,
-    backgroundColor: '#4ECDC420',
+    width: 88,
+    height: 88,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
   },
   modalTitle: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   modalCategory: {
-    backgroundColor: '#4ECDC420',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 8,
+    borderRadius: 10,
   },
   modalCategoryText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#4ECDC4',
+    fontWeight: '700',
     letterSpacing: 0.5,
+  },
+  connectionCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#4ECDC415',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 20,
+    gap: 10,
+  },
+  connectionText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#4ECDC4',
+    lineHeight: 20,
   },
   modalSection: {
     marginBottom: 20,
@@ -434,13 +779,19 @@ const styles = StyleSheet.create({
   modalDescription: {
     fontSize: 15,
     color: '#B0B0B0',
-    lineHeight: 22,
+    lineHeight: 24,
+  },
+  funFactCard: {
+    backgroundColor: '#FFE66D10',
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 24,
   },
   funFactHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   funFactTitle: {
     fontSize: 16,
@@ -449,12 +800,11 @@ const styles = StyleSheet.create({
   },
   funFactText: {
     fontSize: 14,
-    color: '#B0B0B0',
-    lineHeight: 20,
+    color: '#D4D4D4',
+    lineHeight: 22,
     fontStyle: 'italic',
   },
   installButton: {
-    marginTop: 8,
     borderRadius: 16,
     overflow: 'hidden',
   },
@@ -465,16 +815,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
+    paddingVertical: 18,
     gap: 10,
   },
   installButtonText: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '600',
     color: '#FFFFFF',
   },
   installButtonTextDisabled: {
-    color: '#8E8E93',
+    color: '#5A5A5C',
+  },
+  installXpBadge: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    marginLeft: 4,
+  },
+  installXpText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   installedBadge: {
     flexDirection: 'row',
@@ -482,12 +844,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#44CF6C20',
     borderRadius: 16,
-    paddingVertical: 16,
-    marginTop: 8,
+    paddingVertical: 18,
     gap: 10,
   },
   installedText: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '600',
     color: '#44CF6C',
   },

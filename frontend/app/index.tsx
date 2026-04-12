@@ -153,7 +153,34 @@ export default function HomeScreen() {
               </Text>
               <View style={styles.challengeBadge}>
                 <Ionicons name="flash" size={14} color="#FFE66D" />
-                <Text style={styles.challengeText}>6 Challenges Available</Text>
+                <Text style={styles.challengeText}>9 Challenges Available</Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color="#8E8E93" />
+          </LinearGradient>
+        </TouchableOpacity>
+
+        {/* Tuning Card */}
+        <TouchableOpacity
+          style={styles.moduleCard}
+          onPress={() => router.push('/tuning')}
+          activeOpacity={0.8}
+        >
+          <LinearGradient
+            colors={['#FFE66D20', '#FFE66D05']}
+            style={styles.moduleGradient}
+          >
+            <View style={[styles.moduleIcon, { backgroundColor: '#FFE66D20' }]}>
+              <Ionicons name="options" size={32} color="#FFE66D" />
+            </View>
+            <View style={styles.moduleContent}>
+              <Text style={styles.moduleName}>Tuning Simulator</Text>
+              <Text style={styles.moduleDescription}>
+                Adjust engine parameters and see real-time performance effects
+              </Text>
+              <View style={styles.challengeBadge}>
+                <Ionicons name="speedometer" size={14} color="#4ECDC4" />
+                <Text style={[styles.challengeText, { color: '#4ECDC4' }]}>Test Drive Feature</Text>
               </View>
             </View>
             <Ionicons name="chevron-forward" size={24} color="#8E8E93" />

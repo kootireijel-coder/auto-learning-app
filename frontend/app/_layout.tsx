@@ -27,7 +27,7 @@ export default function TabLayout() {
           tabBarActiveTintColor: '#4ECDC4',
           tabBarInactiveTintColor: '#8E8E93',
           tabBarLabelStyle: {
-            fontSize: 11,
+            fontSize: 10,
             fontWeight: '600',
           },
         }}
@@ -44,18 +44,27 @@ export default function TabLayout() {
         <Tabs.Screen
           name="engine-lab"
           options={{
-            title: 'Engine Lab',
+            title: 'Build',
             tabBarIcon: ({ color, size }) => (
-              <Ionicons name="cog" size={size} color={color} />
+              <Ionicons name="construct" size={size} color={color} />
             ),
           }}
         />
         <Tabs.Screen
           name="diagnostics"
           options={{
-            title: 'Diagnostics',
+            title: 'Diagnose',
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="search" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="tuning"
+          options={{
+            title: 'Tune',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="options" size={size} color={color} />
             ),
           }}
         />
