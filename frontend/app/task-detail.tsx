@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   ScrollView,
   Platform,
   StatusBar,
+  TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams } from 'expo-router';
@@ -48,6 +49,9 @@ export default function TaskDetailScreen() {
   }>();
 
   const isLiftingPoints = taskId === 'identify-lifting-points';
+
+  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
+  const [submitted, setSubmitted] = useState(false);
 
   /* Fallback for any future tasks that don't have content yet */
   if (!isLiftingPoints) {
@@ -145,6 +149,131 @@ export default function TaskDetailScreen() {
               under the vehicle.
             </Text>
           </Section>
+        </View>
+
+        {/* ── Scenario ───────────────────────────────────── */}
+        <View style={s.scenarioDivider}>
+          <View style={s.dividerLine} />
+          <Text style={s.dividerLabel}>SCENARIO</Text>
+          <View style={s.dividerLine} />
+        </View>
+
+        <View style={s.scenarioCard} testID="scenario-section">
+          {/* Situation */}
+          <View style={s.scenarioSituationRow}>
+            <Ionicons name="car-sport" size={20} color="#FFE66D" />
+            <Text style={s.scenarioSituationLabel}>Situation</Text>
+          </View>
+          <Text style={s.scenarioSituationText}>
+            You are about to lift a car and place the jack under the engine sump.
+          </Text>
+
+          {/* Question */}
+          <Text style={s.scenarioQuestion}>
+            What is the most likely outcome?
+          </Text>
+
+          {/* Options */}
+          {[
+            { key: 'A', label: 'Safe lifting point' },
+            { key: 'B', label: 'Vehicle damage' },
+            { key: 'C', label: 'Increased stability' },
+          ].map((opt) => {
+            const isSelected = selectedAnswer === opt.key;
+            const isCorrect = opt.key === 'B';
+            const showCorrectHighlight = submitted && isCorrect;
+            const showWrongHighlight = submitted && isSelected && !isCorrect;
+
+            return (
+              <TouchableOpacity
+                key={opt.key}
+                testID={`scenario-option-${opt.key}`}
+                style={[
+                  s.optionBtn,
+                  isSelected && !submitted && s.optionSelected,
+                  showCorrectHighlight && s.optionCorrect,
+                  showWrongHighlight && s.optionWrong,
+                ]}
+                onPress={() => {
+                  if (!submitted) setSelectedAnswer(opt.key);
+                }}
+                activeOpacity={submitted ? 1 : 0.7}
+                disabled={submitted}
+              >
+                <View style={[
+                  s.optionLetter,
+                  isSelected && !submitted && s.optionLetterSelected,
+                  showCorrectHighlight && s.optionLetterCorrect,
+                  showWrongHighlight && s.optionLetterWrong,
+                ]}>
+                  {submitted && isCorrect ? (
+                    <Ionicons name="checkmark" size={14} color="#FFFFFF" />
+                  ) : submitted && isSelected && !isCorrect ? (
+                    <Ionicons name="close" size={14} color="#FFFFFF" />
+                  ) : (
+                    <Text style={[
+                      s.optionLetterText,
+                      (isSelected && !submitted) && { color: '#FFFFFF' },
+                    ]}>
+                      {opt.key}
+                    </Text>
+                  )}
+                </View>
+                <Text style={[
+                  s.optionLabel,
+                  showCorrectHighlight && { color: '#44CF6C' },
+                  showWrongHighlight && { color: '#FF6B6B' },
+                ]}>
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+
+          {/* Submit button */}
+          {!submitted && (
+            <TouchableOpacity
+              testID="scenario-submit-btn"
+              style={[s.submitBtn, !selectedAnswer && s.submitBtnDisabled]}
+              onPress={() => { if (selectedAnswer) setSubmitted(true); }}
+              activeOpacity={selectedAnswer ? 0.8 : 1}
+              disabled={!selectedAnswer}
+            >
+              <Text style={[s.submitBtnText, !selectedAnswer && s.submitBtnTextDisabled]}>
+                Submit Answer
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {/* Feedback */}
+          {submitted && (
+            <View testID="scenario-feedback">
+              <View style={[
+                s.feedbackBadge,
+                selectedAnswer === 'B' ? s.feedbackCorrect : s.feedbackWrong,
+              ]}>
+                <Ionicons
+                  name={selectedAnswer === 'B' ? 'checkmark-circle' : 'close-circle'}
+                  size={24}
+                  color={selectedAnswer === 'B' ? '#44CF6C' : '#FF6B6B'}
+                />
+                <Text style={[
+                  s.feedbackTitle,
+                  { color: selectedAnswer === 'B' ? '#44CF6C' : '#FF6B6B' },
+                ]}>
+                  {selectedAnswer === 'B' ? 'Correct!' : 'Incorrect'}
+                </Text>
+              </View>
+
+              <View style={s.explanationCard}>
+                <Ionicons name="bulb" size={18} color="#FFE66D" />
+                <Text style={s.explanationText}>
+                  The engine sump is not designed to support the vehicle's weight
+                  and can be damaged, causing unsafe lifting conditions.
+                </Text>
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={s.spacer} />
@@ -260,5 +389,160 @@ const s = StyleSheet.create({
 
   spacer: {
     height: 30,
+  },
+
+  /* scenario section */
+  scenarioDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 16,
+    gap: 12,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#2C2C2E',
+  },
+  dividerLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#5A5A5C',
+    letterSpacing: 1,
+  },
+  scenarioCard: {
+    backgroundColor: '#1C1C1E',
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#2C2C2E',
+  },
+  scenarioSituationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  scenarioSituationLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#FFE66D',
+  },
+  scenarioSituationText: {
+    fontSize: 15,
+    color: '#FFFFFF',
+    lineHeight: 22,
+    marginBottom: 20,
+  },
+  scenarioQuestion: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+    marginBottom: 14,
+  },
+  optionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#2C2C2E',
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 10,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  optionSelected: {
+    borderColor: '#A78BFA',
+    backgroundColor: '#A78BFA10',
+  },
+  optionCorrect: {
+    borderColor: '#44CF6C',
+    backgroundColor: '#44CF6C15',
+  },
+  optionWrong: {
+    borderColor: '#FF6B6B',
+    backgroundColor: '#FF6B6B15',
+  },
+  optionLetter: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: '#5A5A5C',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  optionLetterSelected: {
+    backgroundColor: '#A78BFA',
+    borderColor: '#A78BFA',
+  },
+  optionLetterCorrect: {
+    backgroundColor: '#44CF6C',
+    borderColor: '#44CF6C',
+  },
+  optionLetterWrong: {
+    backgroundColor: '#FF6B6B',
+    borderColor: '#FF6B6B',
+  },
+  optionLetterText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#8E8E93',
+  },
+  optionLabel: {
+    fontSize: 15,
+    color: '#FFFFFF',
+    flex: 1,
+  },
+  submitBtn: {
+    backgroundColor: '#A78BFA',
+    borderRadius: 14,
+    paddingVertical: 16,
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  submitBtnDisabled: {
+    backgroundColor: '#2C2C2E',
+  },
+  submitBtnText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
+  },
+  submitBtnTextDisabled: {
+    color: '#5A5A5C',
+  },
+  feedbackBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    borderRadius: 14,
+    marginTop: 16,
+    marginBottom: 12,
+    gap: 10,
+  },
+  feedbackCorrect: {
+    backgroundColor: '#44CF6C15',
+  },
+  feedbackWrong: {
+    backgroundColor: '#FF6B6B15',
+  },
+  feedbackTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  explanationCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FFE66D10',
+    borderRadius: 12,
+    padding: 14,
+    gap: 10,
+  },
+  explanationText: {
+    flex: 1,
+    fontSize: 14,
+    color: '#E0E0E0',
+    lineHeight: 21,
   },
 });
