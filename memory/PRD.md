@@ -56,7 +56,11 @@ Auto Apprentice is a mobile-first web app that teaches users how cars work throu
 ### 5. Workshop Training (New)
 - Card on Home screen above Engine Lab
 - Navigates to dedicated Workshop screen
-- Placeholder "Coming Soon" state
+- Module-based learning layout with 4 modules:
+  1. Safety & Lifting (available — navigates to /safety-lifting)
+  2. Tyres & Wheels (locked)
+  3. Braking System (locked)
+  4. Steering & Suspension (locked)
 - Purple accent (#A78BFA) to distinguish from other modules
 
 ## Technical Stack
