@@ -100,6 +100,40 @@ export default function HomeScreen() {
         {/* Section Title */}
         <Text style={styles.sectionTitle}>Continue Learning</Text>
 
+        {/* Workshop Training Card */}
+        <TouchableOpacity
+          testID="workshop-training-card"
+          style={styles.moduleCard}
+          onPress={() => router.push('/workshop')}
+          activeOpacity={0.8}
+        >
+          <LinearGradient
+            colors={['#A78BFA20', '#A78BFA05']}
+            style={styles.moduleGradient}
+          >
+            <View style={[styles.moduleIcon, { backgroundColor: '#A78BFA20' }]}>
+              <Ionicons name="build" size={32} color="#A78BFA" />
+            </View>
+            <View style={styles.moduleContent}>
+              <Text style={styles.moduleName}>Workshop Training</Text>
+              <Text style={styles.moduleDescription}>
+                Learn real vehicle systems step-by-step
+              </Text>
+              <View style={styles.moduleProgress}>
+                <ProgressBar
+                  progress={0}
+                  height={6}
+                  colors={['#A78BFA', '#7C3AED']}
+                />
+                <Text style={[styles.moduleProgressText, { color: '#A78BFA' }]}>
+                  0% Complete
+                </Text>
+              </View>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color="#8E8E93" />
+          </LinearGradient>
+        </TouchableOpacity>
+
         {/* Engine Lab Card */}
         <TouchableOpacity
           style={styles.moduleCard}
