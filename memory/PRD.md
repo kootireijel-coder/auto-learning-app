@@ -53,6 +53,12 @@ Auto Apprentice is a mobile-first web app that teaches users how cars work throu
 - Statistics overview
 - Reset progress option
 
+### 5. Workshop Training (New)
+- Card on Home screen above Engine Lab
+- Navigates to dedicated Workshop screen
+- Placeholder "Coming Soon" state
+- Purple accent (#A78BFA) to distinguish from other modules
+
 ## Technical Stack
 - Frontend: Expo React Native with TypeScript
 - State Management: Zustand with AsyncStorage persistence
