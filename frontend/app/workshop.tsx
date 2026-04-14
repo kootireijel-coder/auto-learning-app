@@ -69,6 +69,17 @@ export default function WorkshopScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        {/* Back button */}
+        <TouchableOpacity
+          testID="workshop-back-btn"
+          style={styles.backButton}
+          onPress={() => router.push('/')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+          <Text style={styles.backText}>Home</Text>
+        </TouchableOpacity>
+
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>Workshop</Text>
@@ -155,7 +166,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   header: {
-    marginTop: 20,
+    marginTop: 8,
     marginBottom: 8,
   },
   title: {
@@ -270,5 +281,19 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 30,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 16,
+    marginBottom: 8,
+    paddingVertical: 8,
+    alignSelf: 'flex-start',
+  },
+  backText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    fontWeight: '500',
   },
 });

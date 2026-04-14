@@ -47,7 +47,7 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.greeting}>Welcome back</Text>
-            <Text style={styles.title}>Auto Apprentice</Text>
+            <Text style={styles.title}>Auto Learning</Text>
           </View>
           <View style={styles.levelBadge}>
             <Ionicons name="ribbon" size={20} color="#FFD700" />

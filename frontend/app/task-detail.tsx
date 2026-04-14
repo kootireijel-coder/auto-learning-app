@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 /* ── bullet list helper ─────────────────────────────── */
 const Bullet = ({ text, color = '#B0B0B0' }: { text: string; color?: string }) => (
@@ -43,6 +43,7 @@ const Section = ({
 
 /* ── screen ──────────────────────────────────────────── */
 export default function TaskDetailScreen() {
+  const router = useRouter();
   const { taskId, taskTitle } = useLocalSearchParams<{
     taskId: string;
     taskTitle: string;
@@ -59,6 +60,15 @@ export default function TaskDetailScreen() {
       <SafeAreaView style={s.safe} testID="task-detail-fallback">
         <StatusBar barStyle="light-content" />
         <View style={s.container}>
+          <TouchableOpacity
+            testID="task-detail-back-btn"
+            style={s.backButton}
+            onPress={() => router.push('/safety-lifting')}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+            <Text style={s.backText}>Safety & Lifting</Text>
+          </TouchableOpacity>
           <View style={s.header}>
             <View style={s.iconBox}>
               <Ionicons name="document-text" size={32} color="#A78BFA" />
@@ -86,6 +96,17 @@ export default function TaskDetailScreen() {
         style={s.container}
         showsVerticalScrollIndicator={false}
       >
+        {/* Back button */}
+        <TouchableOpacity
+          testID="task-detail-back-btn"
+          style={s.backButton}
+          onPress={() => router.push('/safety-lifting')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+          <Text style={s.backText}>Safety & Lifting</Text>
+        </TouchableOpacity>
+
         {/* Header */}
         <View style={s.header}>
           <View style={s.iconBox}>
@@ -296,7 +317,7 @@ const s = StyleSheet.create({
 
   /* header */
   header: {
-    marginTop: 20,
+    marginTop: 0,
     marginBottom: 24,
   },
   iconBox: {
@@ -389,6 +410,20 @@ const s = StyleSheet.create({
 
   spacer: {
     height: 30,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 16,
+    marginBottom: 8,
+    paddingVertical: 8,
+    alignSelf: 'flex-start',
+  },
+  backText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    fontWeight: '500',
   },
 
   /* scenario section */

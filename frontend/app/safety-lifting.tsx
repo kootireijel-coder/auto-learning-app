@@ -87,6 +87,17 @@ export default function SafetyLiftingScreen() {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" />
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+        {/* Back button */}
+        <TouchableOpacity
+          testID="safety-lifting-back-btn"
+          style={styles.backButton}
+          onPress={() => router.push('/workshop')}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
+          <Text style={styles.backText}>Workshop</Text>
+        </TouchableOpacity>
+
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.iconContainer}>
@@ -171,7 +182,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   header: {
-    marginTop: 20,
+    marginTop: 0,
     marginBottom: 8,
   },
   iconContainer: {
@@ -282,5 +293,19 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 30,
+  },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 16,
+    marginBottom: 8,
+    paddingVertical: 8,
+    alignSelf: 'flex-start',
+  },
+  backText: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    fontWeight: '500',
   },
 });
