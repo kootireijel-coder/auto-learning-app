@@ -1,7 +1,7 @@
-# Auto Apprentice - Product Requirements Document
+# Auto Learning - Product Requirements Document
 
 ## Overview
-Auto Apprentice is a mobile-first web app that teaches users how cars work through interactive simulation. It focuses on engine building, basic diagnostics, and simple tuning.
+Auto Learning is a mobile-first web app that teaches users how cars work through interactive simulation. It focuses on engine building, basic diagnostics, and simple tuning.
 
 ## Core Philosophy
 - Users learn by doing, not reading
