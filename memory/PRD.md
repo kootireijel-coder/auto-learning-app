@@ -58,6 +58,8 @@ Auto Apprentice is a mobile-first web app that teaches users how cars work throu
 - Navigates to dedicated Workshop screen
 - Module-based learning layout with 4 modules:
   1. Safety & Lifting (available — navigates to /safety-lifting)
+     - 6 tasks: Identify Lifting Points (available), Use Hydraulic Jack, Use Axle Stands, Safety Precautions, 2-Post Hoist, 4-Post Hoist (locked)
+     - Tapping first task navigates to /task-detail screen
   2. Tyres & Wheels (locked)
   3. Braking System (locked)
   4. Steering & Suspension (locked)
