@@ -75,6 +75,12 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="safety-lifting"
+          options={{
+            href: null,
+          }}
+        />
+        <Tabs.Screen
           name="profile"
           options={{
             title: 'Profile',
